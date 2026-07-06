@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>당신의 취향은?</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-height: 100vh; font-size: 14px; }
+
+.topbar { background: #DA291C; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.topbar .logo { color: #FFC72C; font-size: 16px; font-weight: 900; }
+.round-badge { background: #FFC72C; color: #000; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 20px; }
+.admin-link { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+
+.screen { display: none; flex-direction: column; min-height: calc(100vh - 44px); }
+.screen.active { display: flex; }
+
+/* ── INTRO ── */
+.intro-body { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 16px 14px; text-align:center; }
+.intro-body .big-emoji { font-size: 52px; margin-bottom: 10px; }
+.intro-body h1 { font-size: 20px; font-weight: 900; color: #FFC72C; margin-bottom: 8px; line-height: 1.3; }
+.intro-body p { color: #bbb; font-size: 13px; line-height: 1.7; margin-bottom: 14px; }
+.experiment-steps { background: #1e1e1e; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; width: 100%; max-width: 400px; text-align: left; }
+.experiment-steps h3 { color: #FFC72C; font-size: 12px; margin-bottom: 10px; text-align: center; }
+.step { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.step:last-child { margin-bottom: 0; }
+.step-num { background: #DA291C; color: #fff; font-size: 11px; font-weight: 900; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.step-text { color: #ccc; font-size: 12px; line-height: 1.5; }
+.step-text strong { color: #fff; }
+.btn-start { background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px 40px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; max-width: 400px; }
+
+/* ── VOTE ── */
+.vote-body { flex:1; padding: 12px 14px; display: flex; flex-direction: column; }
+.vote-header { text-align: center; margin-bottom: 12px; }
+.vote-header .round-label { color: #DA291C; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+.vote-header h2 { font-size: 17px; font-weight: 900; color: #FFC72C; margin-bottom: 4px; }
+.vote-header p { color: #999; font-size: 12px; line-height: 1.5; }
+.menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; flex: 1; }
+.menu-card { background: #1e1e1e; border-radius: 10px; padding: 12px 10px; cursor: pointer; border: 2px solid transparent; transition: all 0.12s; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90px; }
+.menu-card:active { transform: scale(0.97); }
+.menu-card.selected { border-color: #DA291C; background: #2a1515; }
+.menu-card .emoji { font-size: 28px; margin-bottom: 6px; }
+.menu-card .mname { color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.menu-card.selected .mname { color: #FFC72C; }
+.prev-badge { display: inline-block; background: #333; color: #FFC72C; font-size: 9px; padding: 2px 6px; border-radius: 8px; margin-top: 4px; }
+.btn-submit { width: 100%; background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.btn-submit:disabled { background: #444; cursor: not-allowed; }
+
+/* ── REVEAL ── */
+.reveal-body { flex:1; padding: 12px 14px; overflow-y: auto; }
+.reveal-header { text-align: center; margin-bottom: 10px; }
+.reveal-header .tag { color: #DA291C; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+.reveal-header h2 { font-size: 17px; font-weight: 900; color: #FFC72C; margin-bottom: 3px; }
+.reveal-header p { color: #999; font-size: 12px; }
+.your-pick { background: #1e1e1e; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.your-pick .yp-emoji { font-size: 26px; }
+.your-pick .yp-info .label { color: #888; font-size: 10px; margin-bottom: 2px; }
+.your-pick .yp-info .pick { color: #FFC72C; font-size: 13px; font-weight: 700; }
+.pie-section { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.pie-section h3 { color: #fff; font-size: 13px; margin-bottom: 10px; text-align: center; }
+.pie-wrap { display: flex; align-items: center; gap: 12px; }
+.pie-canvas-wrap { flex-shrink: 0; }
+.pie-legend { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.legend-text { font-size: 10px; color: #ccc; flex: 1; line-height: 1.3; }
+.legend-pct { font-size: 10px; color: #FFC72C; font-weight: 700; }
+.fomo-msg { background: #1a1200; border: 1px solid #FFC72C44; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.fomo-msg p { color: #FFC72C; font-size: 12px; line-height: 1.6; }
+.btn-round2 { width: 100%; background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* ── RESULT ── */
+.result-body { flex:1; padding: 12px 14px; overflow-y: auto; }
+.result-header { text-align: center; margin-bottom: 10px; }
+.result-header .tag { color: #FFC72C; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
+.result-header h2 { font-size: 17px; font-weight: 900; color: #fff; }
+.change-box { border-radius: 12px; padding: 14px; margin-bottom: 10px; text-align: center; }
+.change-box.changed { background: #1a0a0a; border: 2px solid #DA291C; }
+.change-box.same { background: #0a1a0a; border: 2px solid #27ae60; }
+.change-box .cb-icon { font-size: 32px; margin-bottom: 6px; }
+.change-box .cb-title { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+.change-box.changed .cb-title { color: #DA291C; }
+.change-box.same .cb-title { color: #27ae60; }
+.change-box .cb-desc { color: #aaa; font-size: 12px; line-height: 1.6; }
+.comparison { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.comparison h3 { color: #fff; font-size: 13px; margin-bottom: 10px; }
+.comp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.comp-label { color: #888; font-size: 11px; width: 52px; flex-shrink: 0; }
+.comp-item { background: #2a2a2a; border-radius: 7px; padding: 7px 10px; flex: 1; display: flex; align-items: center; gap: 7px; }
+.comp-item .ci-emoji { font-size: 16px; }
+.comp-item .ci-name { color: #fff; font-size: 11px; font-weight: 700; }
+.comp-item.highlight { background: #2a1010; border: 1px solid #DA291C66; }
+.dual-pie { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.dual-pie h3 { color: #fff; font-size: 13px; margin-bottom: 10px; text-align: center; }
+.dual-pie-row { display: flex; gap: 10px; }
+.dual-pie-item { flex: 1; text-align: center; }
+.dual-pie-item .dp-label { color: #888; font-size: 11px; margin-bottom: 6px; }
+.stat-summary { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.stat-summary h3 { color: #fff; font-size: 13px; margin-bottom: 10px; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat-item { background: #2a2a2a; border-radius: 7px; padding: 10px; text-align: center; }
+.stat-item .sv { color: #FFC72C; font-size: 18px; font-weight: 900; }
+.stat-item .sl { color: #888; font-size: 10px; margin-top: 2px; }
+.btn-again { width: 100%; background: #333; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ── ADMIN ── */
+.admin-body { flex:1; background: #0f0f0f; padding: 12px 14px; overflow-y: auto; }
+.admin-body h2 { color: #FFC72C; font-size: 16px; margin-bottom: 3px; }
+.admin-sub { color: #666; font-size: 11px; margin-bottom: 14px; }
+.admin-kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+.kpi-card { background: #1e1e1e; border-radius: 8px; padding: 10px 12px; }
+.kpi-card .kl { color: #666; font-size: 10px; margin-bottom: 3px; }
+.kpi-card .kv { color: #FFC72C; font-size: 18px; font-weight: 900; }
+.admin-section { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.admin-section h3 { color: #fff; font-size: 13px; margin-bottom: 10px; }
+.change-rate-section { background: #1e1e1e; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.change-rate-section h3 { color: #fff; font-size: 13px; margin-bottom: 10px; }
+.cr-big { text-align: center; margin-bottom: 10px; }
+.cr-big .cr-num { color: #DA291C; font-size: 40px; font-weight: 900; }
+.cr-big .cr-label { color: #888; font-size: 12px; margin-top: 2px; }
+.cr-detail { display: flex; justify-content: space-around; }
+.cr-item { text-align: center; }
+.cr-item .crv { color: #FFC72C; font-size: 17px; font-weight: 900; }
+.cr-item .crl { color: #888; font-size: 10px; margin-top: 2px; }
+.admin-dual-pie { display: flex; gap: 10px; }
+.admin-dual-pie .adp { flex: 1; text-align: center; }
+.admin-dual-pie .adp-label { color: #888; font-size: 11px; margin-bottom: 6px; }
+.admin-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-ab { background: #333; color: #fff; border: none; border-radius: 7px; padding: 10px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
+.btn-reset { background: #DA291C; color: #fff; border: none; border-radius: 7px; padding: 10px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="logo">🍔 당신의 취향은?</div>
+    <div style="display:flex;gap:7px;align-items:center;">
+      <span class="round-badge" id="round-badge">소개</span>
+      <button class="admin-link" onclick="showAdmin()">관리자</button>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="intro-screen" class="screen active">
+    <div class="intro-body">
+      <div class="big-emoji">🧪</div>
+      <h1>당신의 선택은<br>정말 당신의 것인가?</h1>
+      <p>다른 사람들의 선택이 보일 때,<br>우리는 어떻게 달라질까요?</p>
+      <div class="experiment-steps">
+        <h3>📋 실험 순서</h3>
+        <div class="step"><div class="step-num">1</div><div class="step-text"><strong>1라운드</strong> — 통계 없이 직감으로 선택</div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-text"><strong>중간 결과 공개</strong> — 모인 투표 결과 확인</div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-text"><strong>2라운드</strong> — 결과를 본 후 다시 선택</div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-text"><strong>변화 분석</strong> — 선택이 바뀌었는지 확인</div></div>
+      </div>
+      <button class="btn-start" onclick="startExperiment()">실험 시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- ROUND 1 -->
+  <div id="round1-screen" class="screen">
+    <div class="vote-body">
+      <div class="vote-header">
+        <div class="round-label">🔵 1라운드</div>
+        <h2>지금 먹고 싶은 버거는?</h2>
+        <p>다른 사람의 선택을 보지 않고<br>직감으로 선택해 주세요.</p>
+      </div>
+      <div class="menu-grid" id="r1-grid"></div>
+      <button class="btn-submit" id="r1-btn" onclick="submitRound1()" disabled>선택 완료 →</button>
+    </div>
+  </div>
+
+  <!-- REVEAL -->
+  <div id="reveal-screen" class="screen">
+    <div class="reveal-body">
+      <div class="reveal-header">
+        <div class="tag">📊 중간 결과 공개</div>
+        <h2>지금까지의 투표 결과</h2>
+        <p>다른 사람들은 어떤 버거를 골랐을까요?</p>
+      </div>
+      <div class="your-pick">
+        <div class="yp-emoji" id="reveal-pick-emoji">🍔</div>
+        <div class="yp-info">
+          <div class="label">내 1라운드 선택</div>
+          <div class="pick" id="reveal-pick-name">—</div>
+        </div>
+      </div>
+      <div class="pie-section">
+        <h3>1라운드 투표 결과</h3>
+        <div class="pie-wrap">
+          <div class="pie-canvas-wrap"><canvas id="pie-reveal" width="130" height="130"></canvas></div>
+          <div class="pie-legend" id="pie-reveal-legend"></div>
+        </div>
+      </div>
+      <div class="fomo-msg"><p id="fomo-msg-text">결과를 확인했습니다. 이제 다시 한번 선택해볼까요?</p></div>
+      <button class="btn-round2" onclick="startRound2()">2라운드 시작 →</button>
+    </div>
+  </div>
+
+  <!-- ROUND 2 -->
+  <div id="round2-screen" class="screen">
+    <div class="vote-body">
+      <div class="vote-header">
+        <div class="round-label">🔴 2라운드</div>
+        <h2>다시 한번, 선택해보세요</h2>
+        <p>결과를 본 지금, 어떤 버거를 선택하시겠어요?</p>
+      </div>
+      <div class="menu-grid" id="r2-grid"></div>
+      <button class="btn-submit" id="r2-btn" onclick="submitRound2()" disabled>최종 선택 완료 →</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-screen" class="screen">
+    <div class="result-body">
+      <div class="result-header">
+        <div class="tag">✅ 실험 결과</div>
+        <h2>당신의 선택은 바뀌었나요?</h2>
+      </div>
+      <div class="change-box" id="change-box">
+        <div class="cb-icon" id="cb-icon">🔄</div>
+        <div class="cb-title" id="cb-title">—</div>
+        <div class="cb-desc" id="cb-desc">—</div>
+      </div>
+      <div class="comparison">
+        <h3>내 선택 비교</h3>
+        <div class="comp-row">
+          <div class="comp-label">1라운드</div>
+          <div class="comp-item" id="comp-r1"><div class="ci-emoji" id="cr1-emoji">🍔</div><div class="ci-name" id="cr1-name">—</div></div>
+        </div>
+        <div style="text-align:center;color:#444;font-size:16px;margin:3px 0;">↓</div>
+        <div class="comp-row">
+          <div class="comp-label">2라운드</div>
+          <div class="comp-item" id="comp-r2"><div class="ci-emoji" id="cr2-emoji">🍔</div><div class="ci-name" id="cr2-name">—</div></div>
+        </div>
+      </div>
+      <div class="dual-pie">
+        <h3>전체 투표 변화</h3>
+        <div class="dual-pie-row">
+          <div class="dual-pie-item"><div class="dp-label">🔵 1라운드</div><canvas id="pie-final-r1" width="130" height="130"></canvas></div>
+          <div class="dual-pie-item"><div class="dp-label">🔴 2라운드</div><canvas id="pie-final-r2" width="130" height="130"></canvas></div>
+        </div>
+        <div id="final-legend" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+      <div class="stat-summary">
+        <h3>📈 누적 통계</h3>
+        <div class="stat-grid">
+          <div class="stat-item"><div class="sv" id="fs-total">0</div><div class="sl">총 참여자</div></div>
+          <div class="stat-item"><div class="sv" id="fs-changed">0%</div><div class="sl">선택 변경률</div></div>
+          <div class="stat-item"><div class="sv" id="fs-top1">—</div><div class="sl">1라운드 1위</div></div>
+          <div class="stat-item"><div class="sv" id="fs-top2">—</div><div class="sl">2라운드 1위</div></div>
+        </div>
+      </div>
+      <button class="btn-again" onclick="resetAndStart()">처음부터 다시 참여하기 🔁</button>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="admin-screen" class="screen">
+    <div class="admin-body">
+      <h2>🔬 관리자 대시보드</h2>
+      <div class="admin-sub" id="admin-time">실시간 집계</div>
+      <div class="admin-kpi">
+        <div class="kpi-card"><div class="kl">총 참여자</div><div class="kv" id="a-total">0</div></div>
+        <div class="kpi-card"><div class="kl">선택 변경률</div><div class="kv" id="a-change">0%</div></div>
+        <div class="kpi-card"><div class="kl">1라운드 1위</div><div class="kv" id="a-top1">—</div></div>
+        <div class="kpi-card"><div class="kl">2라운드 1위</div><div class="kv" id="a-top2">—</div></div>
+      </div>
+      <div class="change-rate-section">
+        <h3>FOMO 효과 측정</h3>
+        <div class="cr-big">
+          <div class="cr-num" id="a-cr-num">0%</div>
+          <div class="cr-label">선택을 바꾼 참여자 비율</div>
+        </div>
+        <div class="cr-detail">
+          <div class="cr-item"><div class="crv" id="a-changed-n">0명</div><div class="crl">선택 변경</div></div>
+          <div class="cr-item"><div class="crv" id="a-same-n">0명</div><div class="crl">선택 유지</div></div>
+        </div>
+      </div>
+      <div class="admin-section">
+        <h3>라운드별 득표 비교</h3>
+        <div class="admin-dual-pie">
+          <div class="adp"><div class="adp-label">🔵 1라운드</div><canvas id="pie-admin-r1" width="130" height="130"></canvas></div>
+          <div class="adp"><div class="adp-label">🔴 2라운드</div><canvas id="pie-admin-r2" width="130" height="130"></canvas></div>
+        </div>
+        <div id="admin-legend" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+      <div class="admin-btn-row">
+        <button class="btn-ab" onclick="showIntro()">← 실험으로</button>
+        <button class="btn-ab" onclick="renderAdmin()">🔄 새로고침</button>
+        <button class="btn-reset" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MENUS = [
+  { id: 'm1', name: '콰트로 멕시멈\n얼티밋 그릴드\n슈퍼 프릭', emoji: '🍔' },
+  { id: 'm2', name: '번트 차콜\n미트 버거',      emoji: '🖤' },
+  { id: 'm3', name: '블양양\n멕시멈',            emoji: '🌶️' },
+  { id: 'm4', name: '프리코\n치즈 버거',         emoji: '🧀' },
+  { id: 'm5', name: '빅싸이\n순살 버거',         emoji: '🍗' },
+  { id: 'm6', name: '에다마메\n디어스트 버거',    emoji: '🫛' },
+  { id: 'm7', name: '처갓집 슈프림\n양념치긴 버거', emoji: '🔥' },
+  { id: 'm8', name: '오리지널\n치즈 버거',       emoji: '🍟' },
+];
+
+const COLORS = ['#DA291C','#4a9eff','#FFC72C','#27ae60','#9b59b6','#e67e22','#1abc9c','#e91e8c'];
+
+let r1pick = null, r2pick = null;
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('taste_data') || 'null') || initData(); }
+  catch { return initData(); }
+}
+function initData() {
+  const d = { r1:{}, r2:{}, changed:0, same:0, total:0 };
+  MENUS.forEach(m => { d.r1[m.id]=0; d.r2[m.id]=0; });
+  return d;
+}
+function saveData(d) { try { localStorage.setItem('taste_data', JSON.stringify(d)); } catch {} }
+
+function setScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function setBadge(t) { document.getElementById('round-badge').textContent = t; }
+function showIntro() { setScreen('intro-screen'); setBadge('소개'); }
+
+function startExperiment() {
+  r1pick = null; r2pick = null;
+  renderVoteGrid('r1-grid','r1',null);
+  document.getElementById('r1-btn').disabled = true;
+  setScreen('round1-screen'); setBadge('1라운드');
+}
+
+function renderVoteGrid(gridId, round, prevPick) {
+  const cur = round==='r1' ? r1pick : r2pick;
+  document.getElementById(gridId).innerHTML = MENUS.map(m => {
+    const sel = cur === m.id;
+    return `<div class="menu-card ${sel?'selected':''}" onclick="selectMenu('${round}','${m.id}')">
+      <div class="emoji">${m.emoji}</div>
+      <div class="mname">${m.name.replace(/\n/g,'<br>')}</div>
+      ${prevPick===m.id ? `<div class="prev-badge">내 1라운드</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function selectMenu(round, id) {
+  if (round==='r1') { r1pick=id; renderVoteGrid('r1-grid','r1',null); document.getElementById('r1-btn').disabled=false; }
+  else { r2pick=id; renderVoteGrid('r2-grid','r2',r1pick); document.getElementById('r2-btn').disabled=false; }
+}
+
+function submitRound1() {
+  if (!r1pick) return;
+  const d = loadData(); d.r1[r1pick]++; saveData(d);
+  renderReveal(d); setScreen('reveal-screen'); setBadge('결과 공개');
+}
+
+function drawPie(canvasId, data, labels) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 4;
+  ctx.clearRect(0,0,W,H);
+  const total = data.reduce((a,b)=>a+b,0);
+  if (total === 0) {
+    ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#666'; ctx.font = '11px Arial'; ctx.textAlign='center'; ctx.fillText('데이터 없음', cx, cy+4);
+    return;
+  }
+  let start = -Math.PI/2;
+  data.forEach((val, i) => {
+    if (val === 0) return;
+    const slice = (val/total) * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,start+slice);
+    ctx.closePath(); ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+    ctx.strokeStyle='#0f0f0f'; ctx.lineWidth=1.5; ctx.stroke();
+    start += slice;
+  });
+}
+
+function renderReveal(d) {
+  const m = MENUS.find(x => x.id===r1pick);
+  document.getElementById('reveal-pick-emoji').textContent = m.emoji;
+  document.getElementById('reveal-pick-name').textContent = m.name.replace(/\n/g,' ');
+
+  const vals = MENUS.map(x => d.r1[x.id]||0);
+  const total = vals.reduce((a,b)=>a+b,0)||1;
+  drawPie('pie-reveal', vals, MENUS.map(x=>x.name));
+
+  document.getElementById('pie-reveal-legend').innerHTML = MENUS.map((menu,i) => {
+    const cnt = d.r1[menu.id]||0;
+    if (cnt===0) return '';
+    const pct = Math.round(cnt/total*100);
+    return `<div class="legend-item">
+      <div class="legend-color" style="background:${COLORS[i%COLORS.length]}"></div>
+      <div class="legend-text">${menu.emoji} ${menu.name.replace(/\n/g,' ')}</div>
+      <div class="legend-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const sorted = [...MENUS].sort((a,b)=>(d.r1[b.id]||0)-(d.r1[a.id]||0));
+  const topMenu = sorted[0];
+  const topPct = Math.round((d.r1[topMenu.id]||0)/total*100);
+  const myRank = sorted.findIndex(x=>x.id===r1pick)+1;
+  let msg = r1pick===topMenu.id
+    ? `🎉 당신은 현재 1위인 <strong>${topMenu.name.replace(/\n/g,' ')}</strong>를 선택했어요!`
+    : `현재 1위는 <strong>${topMenu.name.replace(/\n/g,' ')}</strong>(${topPct}%), 당신의 선택은 ${myRank}위예요. 2라운드에서도 같은 선택을 하시겠어요?`;
+  document.getElementById('fomo-msg-text').innerHTML = msg;
+}
+
+function startRound2() {
+  r2pick=null; renderVoteGrid('r2-grid','r2',r1pick);
+  document.getElementById('r2-btn').disabled=true;
+  setScreen('round2-screen'); setBadge('2라운드');
+}
+
+function submitRound2() {
+  if (!r2pick) return;
+  const d = loadData();
+  d.r2[r2pick]++; d.total++;
+  if (r1pick===r2pick) d.same++; else d.changed++;
+  saveData(d); renderFinalResult(d);
+  setScreen('result-screen'); setBadge('최종 결과');
+}
+
+function renderFinalResult(d) {
+  const m1=MENUS.find(x=>x.id===r1pick), m2=MENUS.find(x=>x.id===r2pick);
+  const changed = r1pick!==r2pick;
+  const box=document.getElementById('change-box');
+  box.className='change-box '+(changed?'changed':'same');
+  document.getElementById('cb-icon').textContent = changed?'🔄':'✊';
+  document.getElementById('cb-title').textContent = changed?'선택이 바뀌었습니다!':'선택을 유지했습니다!';
+  document.getElementById('cb-desc').textContent = changed
+    ? '다른 사람들의 선택이 당신의 결정에 영향을 미쳤습니다. 이것이 FOMO와 군중심리의 효과입니다.'
+    : '주변의 선택에 흔들리지 않고 자신의 판단을 유지했습니다.';
+
+  document.getElementById('cr1-emoji').textContent=m1.emoji;
+  document.getElementById('cr1-name').textContent=m1.name.replace(/\n/g,' ');
+  document.getElementById('cr2-emoji').textContent=m2.emoji;
+  document.getElementById('cr2-name').textContent=m2.name.replace(/\n/g,' ');
+  if(changed) document.getElementById('comp-r2').classList.add('highlight');
+  else document.getElementById('comp-r2').classList.remove('highlight');
+
+  const r1vals=MENUS.map(x=>d.r1[x.id]||0);
+  const r2vals=MENUS.map(x=>d.r2[x.id]||0);
+  setTimeout(()=>{
+    drawPie('pie-final-r1',r1vals); drawPie('pie-final-r2',r2vals);
+  },50);
+
+  document.getElementById('final-legend').innerHTML = MENUS.map((m,i)=>{
+    const c1=d.r1[m.id]||0, c2=d.r2[m.id]||0;
+    if(c1===0&&c2===0) return '';
+    return `<div class="legend-item" style="width:calc(50% - 3px)">
+      <div class="legend-color" style="background:${COLORS[i%COLORS.length]}"></div>
+      <div class="legend-text">${m.emoji} ${m.name.replace(/\n/g,' ')}</div>
+    </div>`;
+  }).join('');
+
+  const changeRate = d.total>0?Math.round(d.changed/d.total*100):0;
+  document.getElementById('fs-total').textContent=d.total+'명';
+  document.getElementById('fs-changed').textContent=changeRate+'%';
+  const sr1=[...MENUS].sort((a,b)=>(d.r1[b.id]||0)-(d.r1[a.id]||0));
+  const sr2=[...MENUS].sort((a,b)=>(d.r2[b.id]||0)-(d.r2[a.id]||0));
+  document.getElementById('fs-top1').textContent=sr1[0].emoji;
+  document.getElementById('fs-top2').textContent=sr2[0].emoji;
+}
+
+function showAdmin() { renderAdmin(); setScreen('admin-screen'); setBadge('관리자'); }
+
+function renderAdmin() {
+  const d=loadData();
+  const total=d.total;
+  const changeRate=total>0?Math.round(d.changed/total*100):0;
+  const sr1=[...MENUS].sort((a,b)=>(d.r1[b.id]||0)-(d.r1[a.id]||0));
+  const sr2=[...MENUS].sort((a,b)=>(d.r2[b.id]||0)-(d.r2[a.id]||0));
+  document.getElementById('admin-time').textContent='업데이트: '+new Date().toLocaleTimeString('ko-KR');
+  document.getElementById('a-total').textContent=total;
+  document.getElementById('a-change').textContent=changeRate+'%';
+  document.getElementById('a-top1').textContent=sr1[0]?.emoji+' '+sr1[0]?.name.split('\n')[0];
+  document.getElementById('a-top2').textContent=sr2[0]?.emoji+' '+sr2[0]?.name.split('\n')[0];
+  document.getElementById('a-cr-num').textContent=changeRate+'%';
+  document.getElementById('a-changed-n').textContent=d.changed+'명';
+  document.getElementById('a-same-n').textContent=d.same+'명';
+  const r1vals=MENUS.map(x=>d.r1[x.id]||0);
+  const r2vals=MENUS.map(x=>d.r2[x.id]||0);
+  setTimeout(()=>{
+    drawPie('pie-admin-r1',r1vals); drawPie('pie-admin-r2',r2vals);
+  },50);
+  document.getElementById('admin-legend').innerHTML = MENUS.map((m,i)=>`
+    <div class="legend-item" style="width:calc(50% - 3px)">
+      <div class="legend-color" style="background:${COLORS[i%COLORS.length]}"></div>
+      <div class="legend-text">${m.emoji} ${m.name.replace(/\n/g,' ')}</div>
+    </div>`).join('');
+}
+
+function resetAll() {
+  if(!confirm('모든 실험 데이터를 초기화하시겠습니까?')) return;
+  localStorage.removeItem('taste_data'); renderAdmin();
+}
+function resetAndStart() { r1pick=null; r2pick=null; showIntro(); }
+</script>
+</body>
+</html>
