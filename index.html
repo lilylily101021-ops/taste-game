@@ -16,7 +16,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 .screen { display: none; flex-direction: column; min-height: calc(100vh - 44px); }
 .screen.active { display: flex; }
 
-/* ── INTRO ── */
 .intro-body { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 16px 14px; text-align:center; }
 .intro-body .big-emoji { font-size: 52px; margin-bottom: 10px; }
 .intro-body h1 { font-size: 20px; font-weight: 900; color: #FFC72C; margin-bottom: 8px; line-height: 1.3; }
@@ -30,7 +29,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 .step-text strong { color: #fff; }
 .btn-start { background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px 40px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; max-width: 400px; }
 
-/* ── VOTE ── */
 .vote-body { flex:1; padding: 12px 14px; display: flex; flex-direction: column; }
 .vote-header { text-align: center; margin-bottom: 12px; }
 .vote-header .round-label { color: #DA291C; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
@@ -47,7 +45,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 .btn-submit { width: 100%; background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .btn-submit:disabled { background: #444; cursor: not-allowed; }
 
-/* ── REVEAL ── */
 .reveal-body { flex:1; padding: 12px 14px; overflow-y: auto; }
 .reveal-header { text-align: center; margin-bottom: 10px; }
 .reveal-header .tag { color: #DA291C; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
@@ -70,7 +67,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 .fomo-msg p { color: #FFC72C; font-size: 12px; line-height: 1.6; }
 .btn-round2 { width: 100%; background: #DA291C; color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-/* ── RESULT ── */
 .result-body { flex:1; padding: 12px 14px; overflow-y: auto; }
 .result-header { text-align: center; margin-bottom: 10px; }
 .result-header .tag { color: #FFC72C; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 4px; }
@@ -104,7 +100,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 .stat-item .sl { color: #888; font-size: 10px; margin-top: 2px; }
 .btn-again { width: 100%; background: #333; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
 
-/* ── ADMIN ── */
 .admin-body { flex:1; background: #0f0f0f; padding: 12px 14px; overflow-y: auto; }
 .admin-body h2 { color: #FFC72C; font-size: 16px; margin-bottom: 3px; }
 .admin-sub { color: #666; font-size: 11px; margin-bottom: 14px; }
@@ -133,7 +128,6 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
 </head>
 <body>
 <div id="app">
-
   <div class="topbar">
     <div class="logo">🍔 당신의 취향은?</div>
     <div style="display:flex;gap:7px;align-items:center;">
@@ -296,28 +290,48 @@ body { font-family: Arial, sans-serif; background: #0f0f0f; color: #fff; min-hei
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, update, onValue, get, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  databaseURL: "https://mcdonalds-fd855-default-rtdb.firebaseio.com"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const dataRef = ref(db, 'taste_data');
+
 const MENUS = [
- { id: 'm3', name: '블양양\n멕시멈',            emoji: '🌶️' },
-  { id: 'm4', name: '프리코\n치즈 버거',         emoji: '🧀' },
-  { id: 'm5', name: '빅싸이\n순살 버거',         emoji: '🍗' },
+  { id: 'm3', name: '블양양\n멕시멈',              emoji: '🌶️' },
+  { id: 'm4', name: '프리코\n치즈 버거',           emoji: '🧀' },
+  { id: 'm5', name: '빅싸이\n순살 버거',           emoji: '🍗' },
   { id: 'm7', name: '처갓집 슈프림\n양념치긴 버거', emoji: '🔥' },
 ];
 
-const COLORS = ['#DA291C','#4a9eff','#FFC72C','#27ae60','#9b59b6','#e67e22','#1abc9c','#e91e8c'];
+const COLORS = ['#DA291C','#4a9eff','#FFC72C','#27ae60'];
 
 let r1pick = null, r2pick = null;
+let globalData = null;
 
-function loadData() {
-  try { return JSON.parse(localStorage.getItem('taste_data') || 'null') || initData(); }
-  catch { return initData(); }
-}
+// Firebase 실시간 동기화
+onValue(dataRef, (snapshot) => {
+  globalData = snapshot.val() || initData();
+});
+
 function initData() {
   const d = { r1:{}, r2:{}, changed:0, same:0, total:0 };
   MENUS.forEach(m => { d.r1[m.id]=0; d.r2[m.id]=0; });
   return d;
 }
-function saveData(d) { try { localStorage.setItem('taste_data', JSON.stringify(d)); } catch {} }
+
+async function loadData() {
+  const snapshot = await get(dataRef);
+  return snapshot.val() || initData();
+}
+
+async function saveData(d) {
+  await set(dataRef, d);
+}
 
 function setScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -325,9 +339,9 @@ function setScreen(id) {
   window.scrollTo(0,0);
 }
 function setBadge(t) { document.getElementById('round-badge').textContent = t; }
-function showIntro() { setScreen('intro-screen'); setBadge('소개'); }
+window.showIntro = function() { setScreen('intro-screen'); setBadge('소개'); }
 
-function startExperiment() {
+window.startExperiment = function() {
   r1pick = null; r2pick = null;
   renderVoteGrid('r1-grid','r1',null);
   document.getElementById('r1-btn').disabled = true;
@@ -346,18 +360,21 @@ function renderVoteGrid(gridId, round, prevPick) {
   }).join('');
 }
 
-function selectMenu(round, id) {
+window.selectMenu = function(round, id) {
   if (round==='r1') { r1pick=id; renderVoteGrid('r1-grid','r1',null); document.getElementById('r1-btn').disabled=false; }
   else { r2pick=id; renderVoteGrid('r2-grid','r2',r1pick); document.getElementById('r2-btn').disabled=false; }
 }
 
-function submitRound1() {
+window.submitRound1 = async function() {
   if (!r1pick) return;
-  const d = loadData(); d.r1[r1pick]++; saveData(d);
-  renderReveal(d); setScreen('reveal-screen'); setBadge('결과 공개');
+  const d = await loadData();
+  d.r1[r1pick] = (d.r1[r1pick]||0) + 1;
+  await saveData(d);
+  renderReveal(d);
+  setScreen('reveal-screen'); setBadge('결과 공개');
 }
 
-function drawPie(canvasId, data, labels) {
+function drawPie(canvasId, data) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -389,7 +406,7 @@ function renderReveal(d) {
 
   const vals = MENUS.map(x => d.r1[x.id]||0);
   const total = vals.reduce((a,b)=>a+b,0)||1;
-  drawPie('pie-reveal', vals, MENUS.map(x=>x.name));
+  setTimeout(()=>drawPie('pie-reveal', vals), 50);
 
   document.getElementById('pie-reveal-legend').innerHTML = MENUS.map((menu,i) => {
     const cnt = d.r1[menu.id]||0;
@@ -412,18 +429,21 @@ function renderReveal(d) {
   document.getElementById('fomo-msg-text').innerHTML = msg;
 }
 
-function startRound2() {
+window.startRound2 = function() {
   r2pick=null; renderVoteGrid('r2-grid','r2',r1pick);
   document.getElementById('r2-btn').disabled=true;
   setScreen('round2-screen'); setBadge('2라운드');
 }
 
-function submitRound2() {
+window.submitRound2 = async function() {
   if (!r2pick) return;
-  const d = loadData();
-  d.r2[r2pick]++; d.total++;
-  if (r1pick===r2pick) d.same++; else d.changed++;
-  saveData(d); renderFinalResult(d);
+  const d = await loadData();
+  d.r2[r2pick] = (d.r2[r2pick]||0) + 1;
+  d.total = (d.total||0) + 1;
+  if (r1pick===r2pick) d.same = (d.same||0) + 1;
+  else d.changed = (d.changed||0) + 1;
+  await saveData(d);
+  renderFinalResult(d);
   setScreen('result-screen'); setBadge('최종 결과');
 }
 
@@ -447,18 +467,13 @@ function renderFinalResult(d) {
 
   const r1vals=MENUS.map(x=>d.r1[x.id]||0);
   const r2vals=MENUS.map(x=>d.r2[x.id]||0);
-  setTimeout(()=>{
-    drawPie('pie-final-r1',r1vals); drawPie('pie-final-r2',r2vals);
-  },50);
+  setTimeout(()=>{ drawPie('pie-final-r1',r1vals); drawPie('pie-final-r2',r2vals); },50);
 
-  document.getElementById('final-legend').innerHTML = MENUS.map((m,i)=>{
-    const c1=d.r1[m.id]||0, c2=d.r2[m.id]||0;
-    if(c1===0&&c2===0) return '';
-    return `<div class="legend-item" style="width:calc(50% - 3px)">
+  document.getElementById('final-legend').innerHTML = MENUS.map((m,i)=>`
+    <div class="legend-item" style="width:calc(50% - 3px)">
       <div class="legend-color" style="background:${COLORS[i%COLORS.length]}"></div>
       <div class="legend-text">${m.emoji} ${m.name.replace(/\n/g,' ')}</div>
-    </div>`;
-  }).join('');
+    </div>`).join('');
 
   const changeRate = d.total>0?Math.round(d.changed/d.total*100):0;
   document.getElementById('fs-total').textContent=d.total+'명';
@@ -469,12 +484,21 @@ function renderFinalResult(d) {
   document.getElementById('fs-top2').textContent=sr2[0].emoji;
 }
 
-function showAdmin() { renderAdmin(); setScreen('admin-screen'); setBadge('관리자'); }
+window.showAdmin = async function() { 
+  const d = await loadData();
+  renderAdminWithData(d); 
+  setScreen('admin-screen'); 
+  setBadge('관리자'); 
+}
 
-function renderAdmin() {
-  const d=loadData();
-  const total=d.total;
-  const changeRate=total>0?Math.round(d.changed/total*100):0;
+window.renderAdmin = async function() {
+  const d = await loadData();
+  renderAdminWithData(d);
+}
+
+function renderAdminWithData(d) {
+  const total=d.total||0;
+  const changeRate=total>0?Math.round((d.changed||0)/total*100):0;
   const sr1=[...MENUS].sort((a,b)=>(d.r1[b.id]||0)-(d.r1[a.id]||0));
   const sr2=[...MENUS].sort((a,b)=>(d.r2[b.id]||0)-(d.r2[a.id]||0));
   document.getElementById('admin-time').textContent='업데이트: '+new Date().toLocaleTimeString('ko-KR');
@@ -483,13 +507,11 @@ function renderAdmin() {
   document.getElementById('a-top1').textContent=sr1[0]?.emoji+' '+sr1[0]?.name.split('\n')[0];
   document.getElementById('a-top2').textContent=sr2[0]?.emoji+' '+sr2[0]?.name.split('\n')[0];
   document.getElementById('a-cr-num').textContent=changeRate+'%';
-  document.getElementById('a-changed-n').textContent=d.changed+'명';
-  document.getElementById('a-same-n').textContent=d.same+'명';
+  document.getElementById('a-changed-n').textContent=(d.changed||0)+'명';
+  document.getElementById('a-same-n').textContent=(d.same||0)+'명';
   const r1vals=MENUS.map(x=>d.r1[x.id]||0);
   const r2vals=MENUS.map(x=>d.r2[x.id]||0);
-  setTimeout(()=>{
-    drawPie('pie-admin-r1',r1vals); drawPie('pie-admin-r2',r2vals);
-  },50);
+  setTimeout(()=>{ drawPie('pie-admin-r1',r1vals); drawPie('pie-admin-r2',r2vals); },50);
   document.getElementById('admin-legend').innerHTML = MENUS.map((m,i)=>`
     <div class="legend-item" style="width:calc(50% - 3px)">
       <div class="legend-color" style="background:${COLORS[i%COLORS.length]}"></div>
@@ -497,11 +519,13 @@ function renderAdmin() {
     </div>`).join('');
 }
 
-function resetAll() {
+window.resetAll = async function() {
   if(!confirm('모든 실험 데이터를 초기화하시겠습니까?')) return;
-  localStorage.removeItem('taste_data'); renderAdmin();
+  await set(dataRef, initData());
+  renderAdmin();
 }
-function resetAndStart() { r1pick=null; r2pick=null; showIntro(); }
+
+window.resetAndStart = function() { r1pick=null; r2pick=null; showIntro(); }
 </script>
 </body>
 </html>
